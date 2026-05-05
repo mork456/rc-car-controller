@@ -3,10 +3,12 @@ from inputs import get_gamepad
 import time
 import threading
 
-INTERVAL = 0.05
-
 for device in devices:
     print(device)
+
+INTERVAL = 0.05
+
+DEADZONE = 3000
 
 # Controller input variables
 x = 0
@@ -20,13 +22,17 @@ def map_range(value, in_min, in_max, out_min, out_max):
     return (value - in_min) / (in_max - in_min) * (out_max - out_min) + out_min
 
 
-# Compute motor speeds left, right
+# Calculate left and right turning speed values
+# y < 0 -> up
+# y > 0 -> down
+# x < 0 -> left
+# x > 0 -> right
 def mix(x, y):
-    # Calculate left and right turning speed values
-    # y < 0 -> up
-    # y > 0 -> down
-    # x < 0 -> left
-    # x > 0 -> right
+    # Apply DEADZONE
+    if abs(x) < DEADZONE:
+        x = 0
+    if abs(y) < DEADZONE:
+        y = 0
 
     # if x < 0: left < right => turn left; if x > 0: right < left => turn right
     left_speed = y + x
@@ -38,8 +44,8 @@ def mix(x, y):
         left_speed = left_speed / max_val * 32767
         right_speed = right_speed / max_val * 32767
 
-    left_speed = map_range(left_speed, -32768, 32767, 180, 0)  # max negative (forward) maps to 180 servo input, max positive (backwards) maps to 0 servo input
-    right_speed = map_range(right_speed, -32768, 32767, 0, 180)  # max negative (forward) maps to 0 servo input, max positive (backwards) maps to 180 servo input
+    left_speed = map_range(left_speed, -32768, 32767, 180, 0)  # max negative (up) maps to 180 servo input, max positive (down) maps to 0 servo input
+    right_speed = map_range(right_speed, -32768, 32767, 0, 180)  # max negative (up) maps to 0 servo input, max positive (down) maps to 180 servo input
 
     return left_speed, right_speed
 
