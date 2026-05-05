@@ -1,10 +1,9 @@
 from inputs import devices
 from inputs import get_gamepad
 import time
+import threading
 
 INTERVAL = 0.05
-
-last_sent = time.time()
 
 for device in devices:
     print(device)
@@ -28,15 +27,32 @@ def mix(x, y):
     # y > 0 -> down
     # x < 0 -> left
     # x > 0 -> right
+
     # if x < 0: left < right => turn left; if x > 0: right < left => turn right
     left_speed = y + x
     right_speed = y - x
+
     # Clip value for left and right using min and max functions
     left_speed = max(-32768, min(32767, left_speed))
     right_speed = max(-32768, min(32767, right_speed))
+
     left_speed = map_range(left_speed, -32768, 32767, 180, 0)  # max negative (forward) maps to 180 servo input, max positive (backwards) maps to 0 servo input
     right_speed = map_range(right_speed, -32768, 32767, 0, 180)  # max negative (forward) maps to 0 servo input, max positive (backwards) maps to 180 servo input
+
     return left_speed, right_speed
+
+
+def send_loop():
+    while True:
+        left_speed, right_speed = mix(x, y)
+        left_speed = int(round(left_speed))
+        right_speed = int(round(right_speed))
+        print(f"left: {left_speed} right: {right_speed}")
+        time.sleep(INTERVAL)
+
+
+thread = threading.Thread(target=send_loop, daemon=True)
+thread.start()
 
 
 while True:
@@ -46,12 +62,3 @@ while True:
             x = event.state
         if event.code == "ABS_Y":
             y = event.state
-        pass
-    now = time.time()
-    if now - last_sent >= INTERVAL:  # Conditional enforces a delay of 0.05s (INTERVAL value)
-        last_sent = now
-        left_speed, right_speed = mix(x, y)
-        left_speed = int(round(left_speed))
-        right_speed = int(round(right_speed))
-        print(f"left: {left_speed} right: {right_speed}")
-        time.sleep(0.001)
