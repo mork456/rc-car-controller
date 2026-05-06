@@ -1,7 +1,19 @@
 from inputs import devices
 from inputs import get_gamepad
 import time
+import serial
+import sys
 import threading
+
+# argv[0] : script name
+# argv[1] : first argument
+if len(sys.argv) < 2:
+    print("Usage: python xbox-control.py <port>")
+    sys.exit(1)
+
+port = sys.argv[1]
+
+ser = serial.Serial(port, 9600)
 
 for device in devices:
     print(device)
@@ -52,13 +64,15 @@ def mix(x, y):
 
 def send_loop():
     while True:
-        left_speed, right_speed = mix(x, y)
+        left_speed, right_speed = mix(-x, -y)  # Inverted parameters to function to correct opposite directions problem
         left_speed = int(round(left_speed))
         right_speed = int(round(right_speed))
+        ser.write(f"{left_speed},{right_speed}\n".encode())  # Write to the serial port data encoded in bytes (binary)
         print(f"left: {left_speed} right: {right_speed}")
         time.sleep(INTERVAL)
 
 
+# Run send_loop on a separate thread for performance
 thread = threading.Thread(target=send_loop, daemon=True)
 thread.start()
 
