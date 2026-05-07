@@ -18,7 +18,7 @@ ser = serial.Serial(port, 9600)
 for device in devices:
     print(device)
 
-INTERVAL = 0.05
+INTERVAL = 0.1
 
 DEADZONE = 3000
 
